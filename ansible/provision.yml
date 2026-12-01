@@ -72,6 +72,17 @@
       become_user: "{{ kube_user }}"
       changed_when: false
 
+    # Kubernetes sets FORWARD to DROP, which silently blocks the port that
+    # `docker run -p` publishes. Re-open the docker0 path so the container
+    # stays reachable from outside the instance.
+    - name: Allow external traffic to reach the published container port
+      ansible.builtin.shell: |
+        set -e
+        IFACE=$(ip route show default | awk '/default/ {print $5; exit}')
+        iptables -C FORWARD -i "$IFACE" -o docker0 -j ACCEPT 2>/dev/null || iptables -I FORWARD 1 -i "$IFACE" -o docker0 -j ACCEPT
+        iptables -C FORWARD -i docker0 -o "$IFACE" -j ACCEPT 2>/dev/null || iptables -I FORWARD 1 -i docker0 -o "$IFACE" -j ACCEPT
+      changed_when: true
+
     - name: Install the Kubernetes deployment script on the server
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/../deploy-k8s-app.sh"
