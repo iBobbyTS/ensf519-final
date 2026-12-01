@@ -56,6 +56,15 @@
       changed_when: false
       register: node_status
 
+    - name: Ensure the login user is in the docker group
+      ansible.builtin.user:
+        name: "{{ kube_user }}"
+        groups: docker
+        append: true
+
+    - name: Refresh the SSH connection so new group membership applies
+      ansible.builtin.meta: reset_connection
+
     - name: Verify Docker is usable by the login user
       ansible.builtin.command: docker ps
       become_user: "{{ kube_user }}"
