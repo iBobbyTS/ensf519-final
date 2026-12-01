@@ -29,8 +29,8 @@ pipeline {
       steps {
         sh 'node --version && npm --version && bun --version'
         sh 'bun install --frozen-lockfile'
-        # The prerenderer needs node:sqlite, which only the Node runtime provides,
-        # so the build itself runs on Node while dependencies come from bun.
+        // The prerenderer needs node:sqlite, which only the Node runtime provides,
+        // so the build itself runs on Node while dependencies come from bun.
         sh 'npm run build:ci'
         sh 'echo "prerendered files: $(find build -type f | wc -l)"'
       }
