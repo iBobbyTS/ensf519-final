@@ -8,6 +8,7 @@
 		"clean:dev-output": "rm -rf .svelte-kit/output .svelte-kit/cloudflare .svelte-kit/cloudflare-tmp",
 		"dev": "bun run i18n:compile && bun run clean:dev-output && vite dev --host 0.0.0.0 --port 8787",
 		"build": "bun run clean:dev-output && bun run i18n:compile && vite build",
+		"build:ci": "rm -rf .svelte-kit/output .svelte-kit/cloudflare .svelte-kit/cloudflare-tmp && paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy cookie preferredLanguage baseLocale --emit-ts-declarations && vite build",
 		"preview": "bun run i18n:compile && vite preview --host 0.0.0.0 --port 8787",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "bun run i18n:compile && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
