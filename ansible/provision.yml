@@ -6,6 +6,13 @@
   vars:
     kube_user: ubuntu
 
+  pre_tasks:
+    - name: Wait for the freshly created server to accept SSH connections
+      ansible.builtin.wait_for_connection:
+        delay: 5
+        timeout: 300
+        connect_timeout: 10
+
   tasks:
     - name: Wait for cloud-init to finish installing Docker and Kubernetes
       ansible.builtin.command: cloud-init status --wait
