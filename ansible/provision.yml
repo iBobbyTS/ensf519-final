@@ -1,0 +1,69 @@
+---
+- name: Configure the application server for container execution and Kubernetes
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    kube_user: ubuntu
+
+  tasks:
+    - name: Wait for cloud-init to finish installing Docker and Kubernetes
+      ansible.builtin.command: cloud-init status --wait
+      register: cloud_init
+      changed_when: false
+      retries: 40
+      delay: 10
+      until: cloud_init.rc == 0
+
+    - name: Wait for the Kubernetes control plane to answer
+      ansible.builtin.command: k3s kubectl get nodes
+      register: kube_ready
+      changed_when: false
+      failed_when: false
+      retries: 40
+      delay: 5
+      until: kube_ready.rc == 0
+
+    - name: Create the kubeconfig directory for the login user
+      ansible.builtin.file:
+        path: "/home/{{ kube_user }}/.kube"
+        state: directory
+        owner: "{{ kube_user }}"
+        group: "{{ kube_user }}"
+        mode: "0755"
+
+    - name: Publish the kubeconfig for the login user
+      ansible.builtin.copy:
+        src: /etc/rancher/k3s/k3s.yaml
+        dest: "/home/{{ kube_user }}/.kube/config"
+        remote_src: true
+        owner: "{{ kube_user }}"
+        group: "{{ kube_user }}"
+        mode: "0600"
+
+    - name: Verify the login user can reach the cluster
+      ansible.builtin.command: kubectl get nodes
+      become_user: "{{ kube_user }}"
+      environment:
+        KUBECONFIG: "/home/{{ kube_user }}/.kube/config"
+      changed_when: false
+      register: node_status
+
+    - name: Verify Docker is usable by the login user
+      ansible.builtin.command: docker ps
+      become_user: "{{ kube_user }}"
+      changed_when: false
+
+    - name: Install the Kubernetes deployment script on the server
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../deploy-k8s-app.sh"
+        dest: "/home/{{ kube_user }}/deploy-k8s-app.sh"
+        owner: "{{ kube_user }}"
+        group: "{{ kube_user }}"
+        mode: "0755"
+
+    - name: Report the configured cluster
+      ansible.builtin.debug:
+        msg:
+          - "kubeconfig: /home/{{ kube_user }}/.kube/config"
+          - "{{ node_status.stdout_lines }}"

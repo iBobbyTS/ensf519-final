@@ -33,3 +33,11 @@ vite.config.ts.timestamp-*
 .venv/
 __pycache__/
 *.pyc
+preview.log
+
+# Terraform local state and generated SSH key
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/pipeline-key.pem
+terraform/crash.log

@@ -1,15 +1,15 @@
 #!/bin/bash
 set -e
 
-# Docker Hub image you pushed in Step 1
-IMAGE="ibobbyts/web-project:v1"
+# Image to deploy. The Jenkins pipeline passes the tag it just pushed.
+IMAGE="${IMAGE_REF:-ibobbyts/web-project:v1}"
 APP="web-project"
 
 echo "==> [1/5] Verify cluster connectivity and display node status"
 kubectl cluster-info
 kubectl get nodes
 
-echo "==> [2/5] Create the application deployment from the Docker Hub image"
+echo "==> [2/5] Create or update the application deployment from the Docker Hub image"
 if kubectl get deployment "$APP" >/dev/null 2>&1; then
   echo "deployment '$APP' already exists - rolling to $IMAGE"
   kubectl set image deployment/"$APP" "$APP"="$IMAGE"
@@ -28,9 +28,11 @@ echo "==> [4/5] Scale the deployment to 3 replicas"
 kubectl scale deployment "$APP" --replicas=3
 
 echo "==> [5/5] Execution verification"
+kubectl rollout status deployment/"$APP" --timeout=180s
 kubectl get pods -o wide
+kubectl get pods -o custom-columns=NAME:.metadata.name,STATUS:.status.phase,IMAGE:.spec.containers[0].image
 kubectl get deployments
 kubectl get services
 
 NODEPORT=$(kubectl get service "$APP" -o jsonpath='{.spec.ports[0].nodePort}')
-echo "==> NodePort: $NODEPORT  ->  http://<ansible-node2-public-ip>:$NODEPORT"
+echo "==> NodePort: $NODEPORT  ->  http://<server-public-ip>:$NODEPORT"
